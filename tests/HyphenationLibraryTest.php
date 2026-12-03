@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Bit&Black Hyphenizer SDK.
  *
@@ -20,7 +22,7 @@ use BitAndBlack\Hyphenizer\Sdk\Util\File;
 use BitAndBlack\Hyphenizer\Sdk\Util\Path;
 use PHPUnit\Framework\TestCase;
 
-class HyphenationLibraryTest extends TestCase
+final class HyphenationLibraryTest extends TestCase
 {
     private static string $hyphenationLibraryFile;
 

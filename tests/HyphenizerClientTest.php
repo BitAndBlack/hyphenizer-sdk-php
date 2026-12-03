@@ -22,6 +22,7 @@ use BitAndBlack\Hyphenizer\Sdk\Tests\Fixture\TestingDiscoveryStrategy;
 use Http\Discovery\Psr17FactoryDiscovery;
 use Http\Discovery\Psr18ClientDiscovery;
 use PHPUnit\Framework\TestCase;
+use Throwable;
 
 final class HyphenizerClientTest extends TestCase
 {
@@ -41,7 +42,7 @@ final class HyphenizerClientTest extends TestCase
 
         try {
             $client->getMultipleWordsRequest(['Bodensee', 'Staubecken']);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // The request is what we are interested in here.
         }
 
@@ -60,7 +61,7 @@ final class HyphenizerClientTest extends TestCase
 
         try {
             $client->getSingleWordRequest('Bodensee/Felchen');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // The request is what we are interested in here.
         }
 
@@ -86,7 +87,9 @@ final class HyphenizerClientTest extends TestCase
         $client = new HyphenizerClient('test-token');
 
         self::assertSame(
-            ['Bodensee' => 'Boden|see'],
+            [
+                'Bodensee' => 'Boden|see',
+            ],
             $client->getWordsHyphenatedFromWordsResponse($response, 50)
         );
     }

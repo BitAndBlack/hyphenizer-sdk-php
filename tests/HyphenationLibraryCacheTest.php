@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Bit&Black Hyphenizer SDK.
  *
@@ -15,7 +17,7 @@ use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\HyphenationLibraryCache;
 use PHPUnit\Framework\TestCase;
 
-class HyphenationLibraryCacheTest extends TestCase
+final class HyphenationLibraryCacheTest extends TestCase
 {
     public function testCanSortWords(): void
     {

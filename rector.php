@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 use BitAndBlack\Hyphenizer\Sdk\Util\Path;
 use Rector\CodeQuality\Rector\Identical\SimplifyBoolIdenticalTrueRector;
 use Rector\Config\RectorConfig;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
+use Rector\PHPUnit\Set\PHPUnitSetList;
 
 return RectorConfig::configure()
     ->withParallel()
@@ -16,18 +19,24 @@ return RectorConfig::configure()
         PreferPHPUnitThisCallRector::class,
         SimplifyBoolIdenticalTrueRector::class,
     ])
-    ->withPhpSets()
-    ->withImportNames()
+    ->withSets([
+        PHPUnitSetList::PHPUNIT_CODE_QUALITY,
+    ])
     ->withPreparedSets(
         deadCode: true,
-        codeQuality: true,
         codingStyle: true,
         typeDeclarations: true,
         typeDeclarationDocblocks: true,
-        privatization: true,
-        naming: true,
+        phpunitCodeQuality: true,
+        doctrineCodeQuality: true,
+        symfonyCodeQuality: true,
     )
     ->withComposerBased(
+        phpunit: true,
+    )
+    ->withImportNames()
+    ->withPhpSets()
+    ->withAttributesSets(
         phpunit: true,
     )
 ;

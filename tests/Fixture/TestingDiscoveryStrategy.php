@@ -32,13 +32,17 @@ final class TestingDiscoveryStrategy implements DiscoveryStrategy
     {
         if (ClientInterface::class === $type) {
             return [
-                ['class' => RecordingClient::class],
+                [
+                    'class' => RecordingClient::class,
+                ],
             ];
         }
 
         if (RequestFactoryInterface::class === $type || StreamFactoryInterface::class === $type) {
             return [
-                ['class' => static fn () => new Psr17Factory()],
+                [
+                    'class' => static fn (): Psr17Factory => new Psr17Factory(),
+                ],
             ];
         }
 

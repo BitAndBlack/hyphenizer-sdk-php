@@ -35,7 +35,9 @@ final class RecordingClient implements ClientInterface
 
         return new Response(
             self::$statusCode,
-            ['Content-Type' => 'application/json'],
+            [
+                'Content-Type' => 'application/json',
+            ],
             self::$body,
         );
     }

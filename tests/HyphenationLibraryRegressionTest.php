@@ -39,7 +39,7 @@ final class HyphenationLibraryRegressionTest extends TestCase
 
     public function testGetHyphenationWordsPrefersDetailsOverNullSimpleValue(): void
     {
-        $file = new class ($this->file) implements FileInterface {
+        $file = new class($this->file) implements FileInterface {
             public function __construct(private readonly string $fileName)
             {
             }
@@ -61,12 +61,16 @@ final class HyphenationLibraryRegressionTest extends TestCase
         );
 
         $library->setHyphenationWords(
-            ['Bodensee' => null],
+            [
+                'Bodensee' => null,
+            ],
             false,
         );
 
         self::assertSame(
-            ['Bodensee' => 'Boden|see'],
+            [
+                'Bodensee' => 'Boden|see',
+            ],
             $library->getHyphenationWords()
         );
     }
