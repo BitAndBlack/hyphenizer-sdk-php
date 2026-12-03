@@ -112,11 +112,19 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
         $words = $this->hyphenationLibraryCache->getWords();
 
         foreach ($this->hyphenationLibraryCache->getWordsDetails() as $word => $wordDetails) {
-            if (true === array_key_exists($word, $words)) {
+            if (true === array_key_exists($word, $words)
+                && null !== $words[$word]
+            ) {
                 continue;
             }
 
-            $words[$word] = $wordDetails[0]->getHyphenation();
+            $wordDetail = $wordDetails[0] ?? null;
+
+            if (false === $wordDetail instanceof Word) {
+                continue;
+            }
+
+            $words[$word] = $wordDetail->getHyphenation();
         }
 
         return $words;

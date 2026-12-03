@@ -11,6 +11,7 @@
 
 namespace BitAndBlack\Hyphenizer\Sdk;
 
+use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordResponse;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllResponse;
@@ -68,10 +69,14 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     {
         $headers = [
             'Authorization' => 'Bearer ' . $this->token,
+            'Accept' => 'application/json',
         ];
 
         try {
-            $response = $this->httpMethodsClient->get($this->hyphenizerUrl . '/v2/words/' . $word, $headers);
+            $response = $this->httpMethodsClient->get(
+                $this->hyphenizerUrl . '/v2/words/' . rawurlencode($word),
+                $headers
+            );
         } catch (HttpClientException $httpClientException) {
             throw new RequestException(previous: $httpClientException);
         }
@@ -103,6 +108,8 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     {
         $headers = [
             'Authorization' => 'Bearer ' . $this->token,
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/x-www-form-urlencoded',
         ];
 
         $body = http_build_query([
@@ -197,7 +204,15 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
             return $word;
         }
 
-        $wordHyphenated = $payload->getWord()[0] ?? null;
+        $hyphenationPossibilities = [];
+
+        foreach ($payload->getWord() as $possibilities) {
+            foreach ($possibilities as $possibility) {
+                $hyphenationPossibilities[] = $possibility;
+            }
+        }
+
+        $wordHyphenated = $this->pickBestWord($hyphenationPossibilities);
 
         if (null === $wordHyphenated) {
             $this->logger->error('Failed hyphenation words (word is missing from response).');
@@ -206,9 +221,12 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
 
         if (true === $wordHyphenated->hasTypo()) {
             $this->wordsWithTypos[] = $word;
+            return $word;
         }
 
-        if ($wordHyphenated->getScore() < $minScoreRequired) {
+        if (false === $wordHyphenated->isApproved()
+            && $wordHyphenated->getScore() < $minScoreRequired
+        ) {
             return $word;
         }
 
@@ -264,7 +282,7 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
         }
 
         foreach ($payload->getWords() as $word => $hyphenationPossibilities) {
-            $hyphenationPossibility = $hyphenationPossibilities[0] ?? null;
+            $hyphenationPossibility = $this->pickBestWord($hyphenationPossibilities);
 
             if (null === $hyphenationPossibility) {
                 continue;
@@ -272,9 +290,12 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
 
             if (true === $hyphenationPossibility->hasTypo()) {
                 $this->wordsWithTypos[] = $word;
+                continue;
             }
 
-            if ($hyphenationPossibility->getScore() < $minScoreRequired) {
+            if (false === $hyphenationPossibility->isApproved()
+                && $hyphenationPossibility->getScore() < $minScoreRequired
+            ) {
                 continue;
             }
 
@@ -282,6 +303,45 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
         }
 
         return $wordsHyphenated;
+    }
+
+    /**
+     * Pick the best possibility: no typos first, approved next, then highest score.
+     *
+     * @param array<int, Word> $possibilities
+     */
+    private function pickBestWord(array $possibilities): Word|null
+    {
+        $best = null;
+
+        foreach ($possibilities as $candidate) {
+            if (null === $best) {
+                $best = $candidate;
+                continue;
+            }
+
+            if ($candidate->hasTypo() !== $best->hasTypo()) {
+                if ($best->hasTypo()) {
+                    $best = $candidate;
+                }
+
+                continue;
+            }
+
+            if ($candidate->isApproved() !== $best->isApproved()) {
+                if ($candidate->isApproved()) {
+                    $best = $candidate;
+                }
+
+                continue;
+            }
+
+            if ($candidate->getScore() > $best->getScore()) {
+                $best = $candidate;
+            }
+        }
+
+        return $best;
     }
 
     /**
