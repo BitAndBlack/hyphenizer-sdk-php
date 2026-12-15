@@ -32,6 +32,8 @@ final class HyphenizerClientTest extends TestCase
         Psr17FactoryDiscovery::prependStrategy(TestingDiscoveryStrategy::class);
 
         RecordingClient::$request = null;
+        RecordingClient::$requests = [];
+        RecordingClient::$responses = [];
         RecordingClient::$statusCode = 200;
         RecordingClient::$body = '{"status":200,"messages":[],"payload":{"words":{},"word":{}}}';
     }
@@ -131,5 +133,124 @@ final class HyphenizerClientTest extends TestCase
             'Boden|see',
             $client->getSingleWordHyphenated('Bodensee', 50)
         );
+    }
+
+    public function testMultipleWordsRequestBatchesAndMergesResponses(): void
+    {
+        RecordingClient::$responses = [
+            [
+                'body' => (string) json_encode([
+                    'status' => 200,
+                    'messages' => [],
+                    'payload' => [
+                        'words' => [
+                            'Bodensee' => [
+                                [
+                                    'hyphenation' => 'Boden|see',
+                                    'score' => 100,
+                                    'approved' => true,
+                                    'hasTypo' => false,
+                                ],
+                            ],
+                        ],
+                    ],
+                ]),
+            ],
+            [
+                'body' => (string) json_encode([
+                    'status' => 200,
+                    'messages' => [],
+                    'payload' => [
+                        'words' => [
+                            'Staubecken' => [
+                                [
+                                    'hyphenation' => 'Stau|becken',
+                                    'score' => 100,
+                                    'approved' => true,
+                                    'hasTypo' => false,
+                                ],
+                            ],
+                        ],
+                    ],
+                ]),
+            ],
+        ];
+
+        $client = new HyphenizerClient('test-token');
+        $client->setBatchSize(1);
+
+        $response = $client->getMultipleWordsRequest(['Bodensee', 'Staubecken']);
+
+        self::assertCount(2, RecordingClient::$requests);
+        self::assertSame(['Bodensee', 'Staubecken'], array_keys($response->getPayload()?->getWords() ?? []));
+        self::assertSame([], $client->getFailedWords());
+    }
+
+    public function testMultipleWordsRequestSkipsFailedBatchAndContinues(): void
+    {
+        RecordingClient::$responses = [
+            [
+                'exception' => new class('Idle timeout reached for "https://api.hyphenizer.com/v2/multiple-words".') extends \RuntimeException implements \Http\Client\Exception {
+                },
+            ],
+            [
+                'body' => (string) json_encode([
+                    'status' => 200,
+                    'messages' => [],
+                    'payload' => [
+                        'words' => [
+                            'Staubecken' => [
+                                [
+                                    'hyphenation' => 'Stau|becken',
+                                    'score' => 100,
+                                    'approved' => true,
+                                    'hasTypo' => false,
+                                ],
+                            ],
+                        ],
+                    ],
+                ]),
+            ],
+        ];
+
+        $client = new HyphenizerClient('test-token');
+        $client->setBatchSize(1);
+
+        $response = $client->getMultipleWordsRequest(['Bodensee', 'Staubecken']);
+
+        self::assertCount(2, RecordingClient::$requests);
+        self::assertSame(['Staubecken'], array_keys($response->getPayload()?->getWords() ?? []));
+        self::assertSame(['Bodensee'], $client->getFailedWords());
+        self::assertNotEmpty($response->getMessages());
+    }
+
+    public function testMultipleWordsRequestThrowsWhenAllBatchesFail(): void
+    {
+        RecordingClient::$responses = [
+            [
+                'exception' => new class('Idle timeout reached for "https://api.hyphenizer.com/v2/multiple-words".') extends \RuntimeException implements \Http\Client\Exception {
+                },
+            ],
+            [
+                'exception' => new class('Idle timeout reached for "https://api.hyphenizer.com/v2/multiple-words".') extends \RuntimeException implements \Http\Client\Exception {
+                },
+            ],
+        ];
+
+        $client = new HyphenizerClient('test-token');
+        $client->setBatchSize(1);
+
+        $this->expectException(\BitAndBlack\Hyphenizer\Sdk\Exception\RequestException::class);
+        $client->getMultipleWordsRequest(['Bodensee', 'Staubecken']);
+    }
+
+    public function testMultipleWordsRequestReturnsEmptyResponseForEmptyInput(): void
+    {
+        $client = new HyphenizerClient('test-token');
+
+        $response = $client->getMultipleWordsRequest([]);
+
+        self::assertSame([], RecordingClient::$requests);
+        self::assertSame([], $response->getPayload()?->getWords() ?? []);
     }
 }
