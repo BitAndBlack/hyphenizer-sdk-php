@@ -28,7 +28,7 @@ final class TestingDiscoveryStrategy implements DiscoveryStrategy
      * @param string $type
      * @return array<int, array<string, mixed>>
      */
-    public static function getCandidates($type)
+    public static function getCandidates($type): array
     {
         if (ClientInterface::class === $type) {
             return [

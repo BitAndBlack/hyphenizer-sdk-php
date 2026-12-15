@@ -17,6 +17,7 @@ use Nyholm\Psr7\Response;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use Throwable;
 
 /**
  * Records outgoing requests and returns a configurable response.
@@ -35,7 +36,11 @@ final class RecordingClient implements ClientInterface
     public static string $body = '{"status":200,"messages":[],"payload":{"words":{},"word":{}}}';
 
     /**
-     * @var array<int, array{statusCode?: int, body?: string, exception?: \Throwable}>
+     * @var array<int, array{
+     *     statusCode?: int,
+     *     body?: string,
+     *     exception?: Throwable,
+     * }>
      */
     public static array $responses = [];
 

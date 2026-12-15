@@ -45,7 +45,10 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
      */
     private array $failedWords = [];
 
-    private int $batchSize = 250;
+    /**
+     * @var positive-int
+     */
+    private readonly int $batchSize;
 
     private string $hyphenizerUrl = 'https://api.hyphenizer.com';
 
@@ -54,12 +57,13 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     /**
      * @param non-empty-string $token
      * @param non-empty-string|null $hyphenizerUrl
+     * @param positive-int $batchSize
      */
     public function __construct(
         private readonly string $token,
         string|null $hyphenizerUrl = null,
         HttpMethodsClientInterface|null $httpMethodsClient = null,
-        int $batchSize = 250
+        int $batchSize = 250,
     ) {
         $this->logger = new NullLogger();
         $this->httpMethodsClient = $httpMethodsClient ?? new HttpMethodsClient(
@@ -69,13 +73,6 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
         );
         $this->hyphenizerUrl = $hyphenizerUrl ?? $this->hyphenizerUrl;
         $this->batchSize = max(1, $batchSize);
-    }
-
-    public function setBatchSize(int $batchSize): self
-    {
-        $this->batchSize = max(1, $batchSize);
-
-        return $this;
     }
 
     /**
@@ -126,11 +123,12 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
         $this->failedWords = [];
 
         if ([] === $words) {
-            return new WordsResponse(payload: new WordsPayload([]));
+            return new WordsResponse(
+                payload: new WordsPayload([]),
+            );
         }
 
-        $batchSize = max(1, $this->batchSize);
-        $batches = array_chunk($words, $batchSize);
+        $batches = array_chunk($words, $this->batchSize);
         $batchesCount = count($batches);
 
         $mergedWords = [];
@@ -249,7 +247,7 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
             throw new RequestException(previous: $httpClientException);
         }
 
-        if ($response->getStatusCode() >= 400) {
+        if ($response->getStatusCode() >= StatusCodeInterface::STATUS_BAD_REQUEST) {
             throw RequestException::causeStatusCode($response->getStatusCode());
         }
 
