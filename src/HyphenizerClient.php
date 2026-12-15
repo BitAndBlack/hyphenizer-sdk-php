@@ -40,6 +40,16 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
      */
     private array $wordsWithTypos = [];
 
+    /**
+     * @var array<int, string|int>
+     */
+    private array $failedWords = [];
+
+    /**
+     * @var positive-int
+     */
+    private readonly int $batchSize;
+
     private string $hyphenizerUrl = 'https://api.hyphenizer.com';
 
     private LoggerInterface $logger;
@@ -47,18 +57,22 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     /**
      * @param non-empty-string $token
      * @param non-empty-string|null $hyphenizerUrl
+     * @param positive-int $batchSize
      */
     public function __construct(
         private readonly string $token,
-        string|null $hyphenizerUrl = null
+        string|null $hyphenizerUrl = null,
+        HttpMethodsClientInterface|null $httpMethodsClient = null,
+        int $batchSize = 250,
     ) {
         $this->logger = new NullLogger();
-        $this->httpMethodsClient = new HttpMethodsClient(
+        $this->httpMethodsClient = $httpMethodsClient ?? new HttpMethodsClient(
             Psr18ClientDiscovery::find(),
             Psr17FactoryDiscovery::findRequestFactory(),
             Psr17FactoryDiscovery::findStreamFactory(),
         );
         $this->hyphenizerUrl = $hyphenizerUrl ?? $this->hyphenizerUrl;
+        $this->batchSize = max(1, $batchSize);
     }
 
     /**
@@ -105,6 +119,83 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
      * @throws RequestException
      */
     public function getMultipleWordsRequest(array $words): WordsResponse
+    {
+        $this->failedWords = [];
+
+        if ([] === $words) {
+            return new WordsResponse(
+                payload: new WordsPayload([]),
+            );
+        }
+
+        $batches = array_chunk($words, $this->batchSize);
+        $batchesCount = count($batches);
+
+        $mergedWords = [];
+        $mergedMessages = [];
+        $successfulBatches = 0;
+        $lastException = null;
+
+        foreach ($batches as $index => $batch) {
+            $batchNumber = $index + 1;
+
+            try {
+                $wordsResponse = $this->requestMultipleWordsBatch($batch);
+            } catch (RequestException $requestException) {
+                $lastException = $requestException;
+                array_push($this->failedWords, ...$batch);
+
+                $this->logger->error('Hyphenizer batch {batch}/{batches} failed for {count} words: {message}', [
+                    'batch' => $batchNumber,
+                    'batches' => $batchesCount,
+                    'count' => count($batch),
+                    'message' => $requestException->getMessage(),
+                    'words' => $batch,
+                ]);
+
+                continue;
+            }
+
+            $successfulBatches++;
+
+            foreach ($wordsResponse->getMessages() as $message) {
+                $mergedMessages[] = $message;
+            }
+
+            $payload = $wordsResponse->getPayload();
+
+            if (null === $payload) {
+                continue;
+            }
+
+            foreach ($payload->getWords() as $word => $wordHyphenations) {
+                $mergedWords[$word] = $wordHyphenations;
+            }
+        }
+
+        if (0 === $successfulBatches) {
+            throw new RequestException(
+                'Failed to request Hyphenizer API. All ' . $batchesCount . ' batch request(s) failed.',
+                $lastException
+            );
+        }
+
+        if ([] !== $this->failedWords) {
+            $mergedMessages[] = 'Skipped ' . count($this->failedWords) . ' word(s) because ' . ($batchesCount - $successfulBatches) . ' batch request(s) failed.';
+        }
+
+        return new WordsResponse(
+            StatusCodeInterface::STATUS_OK,
+            array_values(array_unique($mergedMessages)),
+            new WordsPayload($mergedWords)
+        );
+    }
+
+    /**
+     * @param array<int, non-empty-string> $words
+     * @throws RequestException
+     */
+    private function requestMultipleWordsBatch(array $words): WordsResponse
     {
         $headers = [
             'Authorization' => 'Bearer ' . $this->token,
@@ -156,7 +247,7 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
             throw new RequestException(previous: $httpClientException);
         }
 
-        if ($response->getStatusCode() >= 400) {
+        if ($response->getStatusCode() >= StatusCodeInterface::STATUS_BAD_REQUEST) {
             throw RequestException::causeStatusCode($response->getStatusCode());
         }
 
@@ -350,6 +441,16 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     public function getWordsWithTypos(): array
     {
         return $this->wordsWithTypos;
+    }
+
+    /**
+     * Words from batches that failed during getMultipleWordsRequest().
+     *
+     * @return array<int, string|int>
+     */
+    public function getFailedWords(): array
+    {
+        return $this->failedWords;
     }
 
     public function setLogger(LoggerInterface $logger): void
