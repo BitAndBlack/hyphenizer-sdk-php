@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace BitAndBlack\Hyphenizer\Sdk\Tests\Fixture;
 
+use Fig\Http\Message\StatusCodeInterface;
 use Nyholm\Psr7\Response;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -31,7 +32,7 @@ final class RecordingClient implements ClientInterface
      */
     public static array $requests = [];
 
-    public static int $statusCode = 200;
+    public static int $statusCode = StatusCodeInterface::STATUS_OK;
 
     public static string $body = '{"status":200,"messages":[],"payload":{"words":{},"word":{}}}';
 
