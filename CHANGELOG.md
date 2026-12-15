@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-15
+
+### Added
+
+- Batch large multiple-word requests using a configurable batch size.
+- Expose words from batches that failed during a multiple-word request.
+- Allow injecting an HTTP client into `HyphenizerClient`.
+- Handle empty multiple-word requests without making an API request.
+
+### Changed
+
+- Continue processing successful batches when an individual batch request fails.
+- Report a clear exception when all batch requests fail.
+
 ## [0.9.0] - 2026-12-03
 
 ### Changed
@@ -109,6 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release of the PHP SDK, including the API client, response and
   payload objects, hyphenation library, examples, and tests.
 
+[0.10.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.8.1...0.9.0
 [0.8.1]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.7.0...0.8.0
