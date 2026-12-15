@@ -20,6 +20,7 @@ return RectorConfig::configure()
         SimplifyBoolIdenticalTrueRector::class,
     ])
     ->withSets([
+        PHPUnitSetList::COMPOSER_BASED,
         PHPUnitSetList::PHPUNIT_CODE_QUALITY,
     ])
     ->withPreparedSets(
