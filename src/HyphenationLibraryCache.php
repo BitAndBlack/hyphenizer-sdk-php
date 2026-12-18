@@ -32,7 +32,10 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     private DateTimeInterface|null $dateTimeLibraryUpdated = null;
 
     /**
-     * @var WeakMap<self, array{words: bool, wordsDetails: bool}>|null
+     * @var WeakMap<self, array{
+     *     words: bool,
+     *     wordsDetails: bool,
+     * }>|null
      */
     private static WeakMap|null $sortingStates = null;
 
@@ -58,7 +61,6 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     public function getWords(): array
     {
         $this->sortWordsIfNeeded();
-
         return $this->words;
     }
 
@@ -69,7 +71,6 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     {
         $this->words = $words;
         $this->setSortingState('words', true);
-
         return $this;
     }
 
@@ -117,7 +118,6 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     public function getWordsDetails(): array
     {
         $this->sortWordsDetailsIfNeeded();
-
         return $this->wordsDetails;
     }
 
@@ -151,7 +151,9 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
 
     private function getSortingState(string $key): bool
     {
-        if (null === self::$sortingStates || false === self::$sortingStates->offsetExists($this)) {
+        if (null === self::$sortingStates
+            || false === self::$sortingStates->offsetExists($this)
+        ) {
             return false;
         }
 
@@ -161,10 +163,12 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     private function setSortingState(string $key, bool $value): void
     {
         self::$sortingStates ??= new WeakMap();
+
         $sortingState = self::$sortingStates[$this] ?? [
             'words' => false,
             'wordsDetails' => false,
         ];
+
         if ('words' === $key) {
             $sortingState['words'] = $value;
         } else {
@@ -174,9 +178,8 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
         self::$sortingStates[$this] = $sortingState;
     }
 
-    private function updateDateTimeLibraryUpdated(): self
+    private function updateDateTimeLibraryUpdated(): void
     {
         $this->dateTimeLibraryUpdated = new DateTimeImmutable('now');
-        return $this;
     }
 }
