@@ -30,6 +30,10 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
 
     private DateTimeInterface|null $dateTimeLibraryUpdated = null;
 
+    private bool $wordsNeedSorting = false;
+
+    private bool $wordsDetailsNeedSorting = false;
+
     /**
      * @return array{
      *     words: array<non-empty-string|int, non-empty-string|null>,
@@ -51,6 +55,8 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
      */
     public function getWords(): array
     {
+        $this->sortWordsIfNeeded();
+
         return $this->words;
     }
 
@@ -60,11 +66,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     public function setWords(array $words): self
     {
         $this->words = $words;
-
-        uksort(
-            $this->words,
-            Sorter::sortWords(...)
-        );
+        $this->wordsNeedSorting = true;
 
         return $this;
     }
@@ -90,11 +92,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
         );
 
         $this->wordsDetails[$word] = $wordDetails;
-
-        uksort(
-            $this->wordsDetails,
-            Sorter::sortWords(...)
-        );
+        $this->wordsDetailsNeedSorting = true;
 
         /**
          * If the hyphenated word already exists in the simple words list, but is null,
@@ -116,7 +114,37 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
      */
     public function getWordsDetails(): array
     {
+        $this->sortWordsDetailsIfNeeded();
+
         return $this->wordsDetails;
+    }
+
+    private function sortWordsIfNeeded(): void
+    {
+        if (false === $this->wordsNeedSorting) {
+            return;
+        }
+
+        uksort(
+            $this->words,
+            Sorter::sortWords(...)
+        );
+
+        $this->wordsNeedSorting = false;
+    }
+
+    private function sortWordsDetailsIfNeeded(): void
+    {
+        if (false === $this->wordsDetailsNeedSorting) {
+            return;
+        }
+
+        uksort(
+            $this->wordsDetails,
+            Sorter::sortWords(...)
+        );
+
+        $this->wordsDetailsNeedSorting = false;
     }
 
     private function updateDateTimeLibraryUpdated(): self
