@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace BitAndBlack\Hyphenizer\Sdk\Tests;
 
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
+use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllPayload;
+use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllResponse;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsResponse;
 use BitAndBlack\Hyphenizer\Sdk\Exception\RequestException;
@@ -87,6 +89,32 @@ final class HyphenizerClientTest extends TestCase
         self::assertStringContainsString(
             '/v2/words/Bodensee%2FFelchen',
             (string) RecordingClient::$request->getUri()
+        );
+    }
+
+    /**
+     * The full-library endpoint returns WordsAllResponse. The SDK should still
+     * be able to convert it into the same hyphenation map as a normal words
+     * response, so callers don't have to duplicate the selection logic.
+     */
+    public function testWordsHyphenatedCanBeBuiltFromWordsAllResponse(): void
+    {
+        $response = new WordsAllResponse(
+            payload: new WordsAllPayload([
+                'Bodensee' => [
+                    new Word('Bod|ensee', 20, false, false),
+                    new Word('Boden|see', 100, true, false),
+                ],
+            ])
+        );
+
+        $client = new HyphenizerClient('test-token');
+
+        self::assertSame(
+            [
+                'Bodensee' => 'Boden|see',
+            ],
+            $client->getWordsHyphenatedFromWordsResponse($response, 50)
         );
     }
 

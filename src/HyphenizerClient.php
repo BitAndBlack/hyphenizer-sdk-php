@@ -14,6 +14,7 @@ namespace BitAndBlack\Hyphenizer\Sdk;
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordResponse;
+use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllResponse;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsResponse;
@@ -351,10 +352,14 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
     }
 
     /**
+     * Both the multiple-words endpoint and the full-library endpoint carry the
+     * same word map. Accepting both response types keeps the conversion logic in
+     * one place and avoids duplicating it for callers of getWordsAllRequest().
+     *
      * @param int<0, 100> $minScoreRequired
      * @return array<non-empty-string|int, non-empty-string>
      */
-    public function getWordsHyphenatedFromWordsResponse(WordsResponse $wordsResponse, int $minScoreRequired = 50): array
+    public function getWordsHyphenatedFromWordsResponse(WordsResponse|WordsAllResponse $wordsResponse, int $minScoreRequired = 50): array
     {
         $wordsHyphenated = [];
 
@@ -367,7 +372,7 @@ class HyphenizerClient implements HyphenizerClientInterface, LoggerAwareInterfac
 
         $payload = $wordsResponse->getPayload();
 
-        if (!$payload instanceof WordsPayload) {
+        if (!$payload instanceof WordsPayload && !$payload instanceof WordsAllPayload) {
             $this->logger->error('Failed hyphenation words (got empty payload).');
             return $wordsHyphenated;
         }
