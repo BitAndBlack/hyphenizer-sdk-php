@@ -16,6 +16,7 @@ namespace BitAndBlack\Hyphenizer\Sdk\Tests;
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\HyphenationLibraryCache;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 final class HyphenationLibraryCacheTest extends TestCase
 {
@@ -151,5 +152,53 @@ final class HyphenationLibraryCacheTest extends TestCase
             ['Alpha', 'beta'],
             array_keys($hyphenationLibraryCache->jsonSerialize()['wordsDetails'])
         );
+    }
+
+    /**
+     * Guards the deferred sorting optimization: inserting words must not sort
+     * the whole library on every addition, only on read or serialization.
+     */
+    public function testAddingWordsDoesNotSortTheWholeLibraryUntilRead(): void
+    {
+        $hyphenationLibraryCache = new HyphenationLibraryCache();
+
+        $hyphenationLibraryCache->setWords([
+            'zulu' => 'zu|lu',
+            'Alpha' => 'Al|pha',
+            'beta' => 'be|ta',
+        ]);
+
+        $hyphenationLibraryCache->addWordDetails('zulu', new Word('zu|lu', 100, true, false));
+        $hyphenationLibraryCache->addWordDetails('Alpha', new Word('Al|pha', 100, true, false));
+        $hyphenationLibraryCache->addWordDetails('beta', new Word('be|ta', 100, true, false));
+
+        self::assertSame(
+            ['zulu', 'Alpha', 'beta'],
+            array_keys($this->getRawList($hyphenationLibraryCache, 'words'))
+        );
+        self::assertSame(
+            ['zulu', 'Alpha', 'beta'],
+            array_keys($this->getRawList($hyphenationLibraryCache, 'wordsDetails'))
+        );
+
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($hyphenationLibraryCache->getWords())
+        );
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($hyphenationLibraryCache->getWordsDetails())
+        );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function getRawList(HyphenationLibraryCache $cache, string $propertyName): array
+    {
+        $value = (new ReflectionProperty($cache, $propertyName))->getValue($cache);
+        self::assertIsArray($value);
+
+        return $value;
     }
 }
