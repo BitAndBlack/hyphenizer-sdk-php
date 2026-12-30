@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-30
+
+### Added
+
+- Accept `WordsAllResponse` in `HyphenizerClient::getWordsHyphenatedFromWordsResponse()`.
+
+### Changed
+
+- Cache the merged word map returned by `HyphenationLibrary::getHyphenationWords()` until library contents change or are reloaded.
+- Look up single words in `HyphenationLibrary::getHyphenatedWord()` from word details first, falling back to the merged word map.
+- Store deferred sorting state in instance properties instead of a static `WeakMap`.
+
+### Fixed
+
+- Serialize sorted `words` and `wordsDetails` via `jsonSerialize()` when saving the library, keeping internal sorting flags out of the saved JSON.
+
 ## [0.11.0] - 2026-12-18
 
 ### Changed
@@ -130,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release of the PHP SDK, including the API client, response and
   payload objects, hyphenation library, examples, and tests.
 
+[0.12.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.11.0...0.12.0
 [0.11.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/BitAndBlack/hyphenizer-sdk-php/compare/0.8.1...0.9.0
