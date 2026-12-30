@@ -16,6 +16,7 @@ namespace BitAndBlack\Hyphenizer\Sdk\Tests;
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\HyphenationLibraryCache;
 use PHPUnit\Framework\TestCase;
+use ReflectionException;
 use ReflectionProperty;
 
 final class HyphenationLibraryCacheTest extends TestCase
@@ -117,10 +118,12 @@ final class HyphenationLibraryCacheTest extends TestCase
             ['words', 'wordsDetails', 'dateTimeLibraryUpdated'],
             array_keys($serialized)
         );
+
         self::assertSame(
             [123456789, 'Alpha', 'beta', 'zulu'],
             array_keys($serialized['words'])
         );
+
         self::assertSame(
             ['Alpha', 'beta', 'zulu'],
             array_keys($serialized['wordsDetails'])
@@ -148,6 +151,7 @@ final class HyphenationLibraryCacheTest extends TestCase
             ['Alpha', 'zulu'],
             array_keys($hyphenationLibraryCache->getWords())
         );
+
         self::assertSame(
             ['Alpha', 'beta'],
             array_keys($hyphenationLibraryCache->jsonSerialize()['wordsDetails'])
@@ -157,6 +161,8 @@ final class HyphenationLibraryCacheTest extends TestCase
     /**
      * Guards the deferred sorting optimization: inserting words must not sort
      * the whole library on every addition, only on read or serialization.
+     *
+     * @throws ReflectionException
      */
     public function testAddingWordsDoesNotSortTheWholeLibraryUntilRead(): void
     {
@@ -176,6 +182,7 @@ final class HyphenationLibraryCacheTest extends TestCase
             ['zulu', 'Alpha', 'beta'],
             array_keys($this->getRawList($hyphenationLibraryCache, 'words'))
         );
+
         self::assertSame(
             ['zulu', 'Alpha', 'beta'],
             array_keys($this->getRawList($hyphenationLibraryCache, 'wordsDetails'))
@@ -185,6 +192,7 @@ final class HyphenationLibraryCacheTest extends TestCase
             ['Alpha', 'beta', 'zulu'],
             array_keys($hyphenationLibraryCache->getWords())
         );
+
         self::assertSame(
             ['Alpha', 'beta', 'zulu'],
             array_keys($hyphenationLibraryCache->getWordsDetails())
@@ -193,6 +201,7 @@ final class HyphenationLibraryCacheTest extends TestCase
 
     /**
      * @return array<mixed>
+     * @throws ReflectionException
      */
     private function getRawList(HyphenationLibraryCache $cache, string $propertyName): array
     {
