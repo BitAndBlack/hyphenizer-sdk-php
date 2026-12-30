@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace BitAndBlack\Hyphenizer\Sdk\Tests;
 
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
+use BitAndBlack\Hyphenizer\Sdk\Exception;
 use BitAndBlack\Hyphenizer\Sdk\HyphenationLibrary;
 use BitAndBlack\Hyphenizer\Sdk\Util\FileInterface;
 use League\Flysystem\Local\LocalFilesystemAdapter;
@@ -37,6 +38,9 @@ final class HyphenationLibraryRegressionTest extends TestCase
         }
     }
 
+    /**
+     * @throws Exception
+     */
     public function testGetHyphenationWordsPrefersDetailsOverNullSimpleValue(): void
     {
         $file = new class($this->file) implements FileInterface {

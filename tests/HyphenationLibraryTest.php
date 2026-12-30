@@ -108,6 +108,87 @@ final class HyphenationLibraryTest extends TestCase
         );
     }
 
+    public function testGetsSingleHyphenationFromWordDetailsWithoutBuildingAllWords(): void
+    {
+        $hyphenationLibrary = new class() extends HyphenationLibrary {
+            public int $getHyphenationWordsCalls = 0;
+
+            public int $getWordDetailsCalls = 0;
+
+            public function getHyphenationWords(): array
+            {
+                $this->getHyphenationWordsCalls++;
+                return [];
+            }
+
+            /**
+             * @return Word[]
+             */
+            public function getWordDetails(string $word): array
+            {
+                $this->getWordDetailsCalls++;
+
+                return [
+                    new Word(
+                        'Boden|see',
+                        100,
+                        true,
+                        false,
+                    ),
+                ];
+            }
+        };
+
+        self::assertSame(
+            'Boden|see',
+            $hyphenationLibrary->getHyphenatedWord('Bodensee')
+        );
+
+        self::assertSame(
+            1,
+            $hyphenationLibrary->getWordDetailsCalls
+        );
+
+        self::assertSame(
+            0,
+            $hyphenationLibrary->getHyphenationWordsCalls
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testInvalidatesMergedWordsAfterChanges(): void
+    {
+        $hyphenationLibrary = new HyphenationLibrary();
+        $hyphenationLibrary->setHyphenationWords(
+            [
+                'Bodensee' => 'Boden|see',
+            ],
+            false,
+        );
+
+        self::assertSame(
+            [
+                'Bodensee' => 'Boden|see',
+            ],
+            $hyphenationLibrary->getHyphenationWords()
+        );
+
+        $hyphenationLibrary->addWords(
+            ['Bodenseefelchen'],
+            false,
+        );
+
+        self::assertSame(
+            [
+                'Bodensee' => 'Boden|see',
+                'Bodenseefelchen' => null,
+            ],
+            $hyphenationLibrary->getHyphenationWords()
+        );
+    }
+
     /**
      * @throws Exception
      */

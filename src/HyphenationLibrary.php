@@ -50,6 +50,11 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
 
     private HyphenationLibraryCacheInterface $hyphenationLibraryCache;
 
+    /**
+     * @var array<non-empty-string|int, non-empty-string|null>|null
+     */
+    private array|null $hyphenationWordsCache = null;
+
     private bool $hasContentChanged = false;
 
     public function __construct(
@@ -100,6 +105,7 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
     public function addWordDetails(string|int $word, Word ...$wordDetails): self
     {
         $this->hyphenationLibraryCache->addWordDetails($word, ...$wordDetails);
+        $this->hyphenationWordsCache = null;
         $this->hasContentChanged = true;
         return $this;
     }
@@ -109,6 +115,10 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
      */
     public function getHyphenationWords(): array
     {
+        if (null !== $this->hyphenationWordsCache) {
+            return $this->hyphenationWordsCache;
+        }
+
         $words = $this->hyphenationLibraryCache->getWords();
 
         foreach ($this->hyphenationLibraryCache->getWordsDetails() as $word => $wordDetails) {
@@ -127,7 +137,9 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
             $words[$word] = $wordDetail->getHyphenation();
         }
 
-        return $words;
+        $this->hyphenationWordsCache = $words;
+
+        return $this->hyphenationWordsCache;
     }
 
     /**
@@ -136,6 +148,7 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
     public function setHyphenationWords(array $wordsHyphenated, bool $saveLibrary = true): self
     {
         $this->hyphenationLibraryCache->setWords($wordsHyphenated);
+        $this->hyphenationWordsCache = null;
         $this->hasContentChanged = true;
 
         if (true === $saveLibrary) {
@@ -207,6 +220,7 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
          */
         $this->hyphenationLibraryCache = $this->readFromFile();
 
+        $this->hyphenationWordsCache = null;
         return $this;
     }
 
@@ -315,6 +329,13 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
      */
     public function getHyphenatedWord(string $word): string|null
     {
+        $wordDetails = $this->getWordDetails($word);
+        $wordDetail = $wordDetails[0] ?? null;
+
+        if ($wordDetail instanceof Word) {
+            return $wordDetail->getHyphenation();
+        }
+
         return $this->getHyphenationWords()[$word] ?? null;
     }
 
