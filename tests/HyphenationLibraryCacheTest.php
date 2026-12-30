@@ -94,4 +94,62 @@ final class HyphenationLibraryCacheTest extends TestCase
             $hyphenationLibraryCache->getWordsDetails()
         );
     }
+
+    public function testJsonSerializeReturnsSortedDataWithoutInternalState(): void
+    {
+        $hyphenationLibraryCache = new HyphenationLibraryCache();
+
+        $hyphenationLibraryCache->setWords([
+            'zulu' => 'zu|lu',
+            'beta' => 'be|ta',
+            123456789 => '4',
+            'Alpha' => 'Al|pha',
+        ]);
+
+        $hyphenationLibraryCache->addWordDetails('zulu', new Word('zu|lu', 100, true, false));
+        $hyphenationLibraryCache->addWordDetails('Alpha', new Word('Al|pha', 100, true, false));
+        $hyphenationLibraryCache->addWordDetails('beta', new Word('be|ta', 100, true, false));
+
+        $serialized = $hyphenationLibraryCache->jsonSerialize();
+
+        self::assertSame(
+            ['words', 'wordsDetails', 'dateTimeLibraryUpdated'],
+            array_keys($serialized)
+        );
+        self::assertSame(
+            [123456789, 'Alpha', 'beta', 'zulu'],
+            array_keys($serialized['words'])
+        );
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($serialized['wordsDetails'])
+        );
+    }
+
+    public function testSortingWordsAndWordsDetailsHappensIndependently(): void
+    {
+        $hyphenationLibraryCache = new HyphenationLibraryCache();
+
+        $hyphenationLibraryCache->setWords([
+            'zulu' => 'zu|lu',
+            'Alpha' => 'Al|pha',
+        ]);
+
+        self::assertSame(
+            ['Alpha', 'zulu'],
+            array_keys($hyphenationLibraryCache->getWords())
+        );
+
+        $hyphenationLibraryCache->addWordDetails('beta', new Word('be|ta', 100, true, false));
+        $hyphenationLibraryCache->addWordDetails('Alpha', new Word('Al|pha', 100, true, false));
+
+        self::assertSame(
+            ['Alpha', 'zulu'],
+            array_keys($hyphenationLibraryCache->getWords())
+        );
+        self::assertSame(
+            ['Alpha', 'beta'],
+            array_keys($hyphenationLibraryCache->jsonSerialize()['wordsDetails'])
+        );
+    }
 }

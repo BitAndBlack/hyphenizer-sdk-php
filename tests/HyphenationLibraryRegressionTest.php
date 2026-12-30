@@ -16,6 +16,8 @@ namespace BitAndBlack\Hyphenizer\Sdk\Tests;
 use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllPayload;
 use BitAndBlack\Hyphenizer\Sdk\Api\WordsAllResponse;
+use BitAndBlack\Hyphenizer\Sdk\Api\WordsPayload;
+use BitAndBlack\Hyphenizer\Sdk\Api\WordsResponse;
 use BitAndBlack\Hyphenizer\Sdk\Exception;
 use BitAndBlack\Hyphenizer\Sdk\HyphenationLibrary;
 use BitAndBlack\Hyphenizer\Sdk\Util\FileInterface;
@@ -195,6 +197,150 @@ final class HyphenationLibraryRegressionTest extends TestCase
         }
 
         self::assertSame([], $errors);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSavedLibrarySortsMixedCaseAndNumericKeys(): void
+    {
+        $library = $this->createLibrary();
+
+        $library->setHyphenationWords(
+            [
+                'zulu' => 'zu|lu',
+                'beta' => 'be|ta',
+                123456789 => '4',
+                'Alpha' => 'Al|pha',
+            ],
+            false,
+        );
+
+        $library->addWordDetails('zulu', new Word('zu|lu', 100, true, false));
+        $library->addWordDetails('beta', new Word('be|ta', 100, true, false));
+        $library->addWordDetails('Alpha', new Word('Al|pha', 100, true, false));
+        $library->saveLibrary();
+
+        $content = $this->readSavedLibrary();
+
+        self::assertIsArray($content['words']);
+        self::assertIsArray($content['wordsDetails']);
+        self::assertSame(
+            [123456789, 'Alpha', 'beta', 'zulu'],
+            array_keys($content['words'])
+        );
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($content['wordsDetails'])
+        );
+        self::assertIsString($content['dateTimeLibraryUpdated']);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSavedLibrarySortsWordsFromSingleWordsResponse(): void
+    {
+        $library = $this->createLibrary();
+
+        $library->addDataFromApiWordsResponse(
+            new WordsResponse(
+                payload: new WordsPayload([
+                    'zulu' => [new Word('zu|lu', 100, true, false)],
+                    'Alpha' => [new Word('Al|pha', 100, true, false)],
+                    'beta' => [new Word('be|ta', 100, true, false)],
+                ]),
+            )
+        );
+
+        $content = $this->readSavedLibrary();
+
+        self::assertSame(
+            ['words', 'wordsDetails', 'dateTimeLibraryUpdated'],
+            array_keys($content)
+        );
+        self::assertIsArray($content['wordsDetails']);
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($content['wordsDetails'])
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSavingWithoutChangesKeepsSavedFileUntouched(): void
+    {
+        $library = $this->createLibrary();
+
+        $library->setHyphenationWords(
+            [
+                'zulu' => 'zu|lu',
+                'Alpha' => 'Al|pha',
+            ]
+        );
+
+        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $this->file;
+        $contentAfterFirstSave = file_get_contents($path);
+
+        self::assertTrue($library->saveLibrary());
+        self::assertSame($contentAfterFirstSave, file_get_contents($path));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testIndependentChangesKeepBothListsSorted(): void
+    {
+        $library = $this->createLibrary();
+
+        $library->addDataFromApiWordsResponse(
+            new WordsAllResponse(
+                payload: new WordsAllPayload([
+                    'zulu' => [new Word('zu|lu', 100, true, false)],
+                    'Alpha' => [new Word('Al|pha', 100, true, false)],
+                ]),
+            )
+        );
+
+        $library->setHyphenationWords(
+            [
+                'beta' => 'be|ta',
+                'zulu' => null,
+                'Alpha' => 'Al|pha',
+            ],
+            false,
+        );
+        $library->saveLibrary();
+
+        $content = $this->readSavedLibrary();
+
+        self::assertIsArray($content['words']);
+        self::assertIsArray($content['wordsDetails']);
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($content['words'])
+        );
+        self::assertSame(
+            ['Alpha', 'zulu'],
+            array_keys($content['wordsDetails'])
+        );
+
+        $library->addWordDetails('beta', new Word('be|ta', 100, true, false));
+        $library->saveLibrary();
+
+        $content = $this->readSavedLibrary();
+
+        self::assertIsArray($content['words']);
+        self::assertIsArray($content['wordsDetails']);
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($content['words'])
+        );
+        self::assertSame(
+            ['Alpha', 'beta', 'zulu'],
+            array_keys($content['wordsDetails'])
+        );
     }
 
     private function createLibrary(): HyphenationLibrary
