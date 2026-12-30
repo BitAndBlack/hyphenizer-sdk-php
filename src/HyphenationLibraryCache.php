@@ -15,7 +15,6 @@ use BitAndBlack\Hyphenizer\Sdk\Api\Word;
 use BitAndBlack\Hyphenizer\Sdk\Util\Sorter;
 use DateTimeImmutable;
 use DateTimeInterface;
-use WeakMap;
 
 class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
 {
@@ -31,13 +30,9 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
 
     private DateTimeInterface|null $dateTimeLibraryUpdated = null;
 
-    /**
-     * @var WeakMap<self, array{
-     *     words: bool,
-     *     wordsDetails: bool,
-     * }>|null
-     */
-    private static WeakMap|null $sortingStates = null;
+    private bool $wordsNeedSorting = false;
+
+    private bool $wordsDetailsNeedSorting = false;
 
     /**
      * @return array{
@@ -70,7 +65,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
     public function setWords(array $words): self
     {
         $this->words = $words;
-        $this->setSortingState('words', true);
+        $this->wordsNeedSorting = true;
         return $this;
     }
 
@@ -95,7 +90,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
         );
 
         $this->wordsDetails[$word] = $wordDetails;
-        $this->setSortingState('wordsDetails', true);
+        $this->wordsDetailsNeedSorting = true;
 
         /**
          * If the hyphenated word already exists in the simple words list, but is null,
@@ -123,7 +118,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
 
     private function sortWordsIfNeeded(): void
     {
-        if (false === $this->getSortingState('words')) {
+        if (false === $this->wordsNeedSorting) {
             return;
         }
 
@@ -132,12 +127,12 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
             Sorter::sortWords(...)
         );
 
-        $this->setSortingState('words', false);
+        $this->wordsNeedSorting = false;
     }
 
     private function sortWordsDetailsIfNeeded(): void
     {
-        if (false === $this->getSortingState('wordsDetails')) {
+        if (false === $this->wordsDetailsNeedSorting) {
             return;
         }
 
@@ -146,36 +141,7 @@ class HyphenationLibraryCache implements HyphenationLibraryCacheInterface
             Sorter::sortWords(...)
         );
 
-        $this->setSortingState('wordsDetails', false);
-    }
-
-    private function getSortingState(string $key): bool
-    {
-        if (null === self::$sortingStates
-            || false === self::$sortingStates->offsetExists($this)
-        ) {
-            return false;
-        }
-
-        return self::$sortingStates[$this][$key] ?? false;
-    }
-
-    private function setSortingState(string $key, bool $value): void
-    {
-        self::$sortingStates ??= new WeakMap();
-
-        $sortingState = self::$sortingStates[$this] ?? [
-            'words' => false,
-            'wordsDetails' => false,
-        ];
-
-        if ('words' === $key) {
-            $sortingState['words'] = $value;
-        } else {
-            $sortingState['wordsDetails'] = $value;
-        }
-
-        self::$sortingStates[$this] = $sortingState;
+        $this->wordsDetailsNeedSorting = false;
     }
 
     private function updateDateTimeLibraryUpdated(): void

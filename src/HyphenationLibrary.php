@@ -302,7 +302,7 @@ class HyphenationLibrary implements HyphenationLibraryInterface, LoggerAwareInte
         ;
 
         $wordsHyphenatedJson = $jsonNormalizer->normalize(
-            $this->hyphenationLibraryCache
+            $this->hyphenationLibraryCache->jsonSerialize()
         );
 
         $wordsHyphenatedJson = $this->getCallbackFileWriteBefore()($wordsHyphenatedJson);
